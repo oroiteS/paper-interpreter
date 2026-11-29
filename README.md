@@ -1,75 +1,58 @@
 # Paper Interpreter
 
-将原 `paper-triage`、`research-interpreter` 和 `review-interpreter` 合并为一个论文阅读技能：从用户提供的论文 PDF 出发，依次完成材料处理、阅读初筛与分类，再按论文类型生成 Obsidian Markdown 解读。
+轻量、低 token 的单会话论文阅读技能：用本地 0-token 脚本提取 PDF 纯文本到 `./.append/{Paper Title}.txt`，在同一会话内复用上下文缓存，按需完成**快速初筛（硬停止）→ 全文陪读答疑 → 对照手写 `note.md` 限流查漏与辩论**。
 
-## 安装
+## 设计理念
 
-将仓库克隆到目标 agent 的技能目录，例如：
+- **省 token**：本地 Python 脚本 0-token 提取纯文本与图表索引；单会话复用全文上下文缓存；不再派多阶段子 Agent 重复读全文，也不自动裁图或生成冗长二手中文解读。
+- **练能力**：把阅读与思考主导权还给研究者——80% 论文在初筛后直接停止；20% 值得精读的论文，由研究者直面英文原文边读边写自己的 `note.md`，AI 退居为“握着全文的实时答疑助教”和“限流查漏的辩论审稿人”。
 
-```bash
-mkdir -p ~/.agents/skills
-git clone https://github.com/oroiteS/paper-interpreter.git ~/.agents/skills/paper-interpreter
-```
+## 三种工作模式
 
-目标目录按所用 agent 调整；若目录或软链已存在，先检查其指向和本地配置，避免覆盖。已有独立克隆可在仓库目录运行 `git pull` 更新。安装时保留 `SKILL.md` 与 `references/` 的相对结构。
+1. **模式一：本地提取 + 轻量初筛（默认入口，硬停止）**
+   - 运行 `scripts/extract_pdf.py` 将 PDF 提取为 `./.append/{Paper Title}.txt`（URL 下载的原 PDF 存为 `./.append/{Paper Title}.pdf`）。
+   - 默认从 Personalized LLM（pLLM）研究视角快速评估相关性、核心主线、证据局限与论文类型（`Research` / `Review`），给出 `精读 / 选读 / 暂缓 / 信息不足` 与 1~3 个先看位置，随后**硬停止**，不自动展开长文。
+2. **模式二：全文陪读与精准答疑（精读入口）**
+   - 确认全文已载入后静默待命（不主动输出长篇摘要），用户边啃原文边填笔记，遇到长难句、前置知识盲区、公式跳步或前后文呼应问题随时发问，AI 基于全文上下文跨页精准溯源解答。
+   - 纯文本丢失视觉信息的复杂图表/表格，仅按需针对单张图截图或局部查看。
+3. **模式三：对照手写 `note.md` 查漏与辩论**
+   - 用户写完部分或全部手写笔记（适配 `templates/research_note.md` 与 `templates/review_note.md`）后，AI 对照全文只提 **3~5 条**核心反馈（仅限「事实/理解偏差」与「高价值缺口」，严禁报流水账），不擅自改稿。
+   - 用户可就“为什么不记”直接反驳，在辩论中锻炼科研取舍判断力；拍板后再决定是否补充。
 
 ## 使用方式
 
-向支持该技能的 agent 提供论文 PDF 路径，或提供可获取 PDF 的明确 URL，并说明希望关注的问题。例如：
-
 ```text
-请阅读并解读 /path/to/paper.pdf，重点关注方法和实验结果。
+# 1. 初筛（默认入口，跑完即停）
+帮我用 /paper-interpreter 初筛一下 /path/to/paper.pdf
+
+# 2. 直接进入精读陪读
+用 /paper-interpreter 陪我精读 /path/to/paper.pdf
+
+# 3. 写完笔记后让 AI 挑刺辩论
+对照论文帮我检查一下 paper/research/reading/xxx/note.md，看看有没有理解偏差或重要遗漏
 ```
 
-仅提供标题，或提供的路径无法定位时，技能会请求文件或可靠链接。URL 对应的论文身份和版本需要先核实。
+本地脚本也可单独运行：
 
-## 工作流程
-
-四个阶段由不同 agent **串行**执行，上一阶段完成并交接后才启动下一阶段：
-
-1. **PDF 处理**：使用运行环境中适合处理已有 PDF 的技能，提取可追溯的正文、页码及必要图表，记录处理限制。
-2. **初筛与分类**：检查论文主线、关键证据和公开材料，给出精读、选读、暂缓或信息不足的建议，并依据实际材料判断 `Review`、`Research` 或无法判断。默认从 Personalized LLM（pLLM）研究视角出发；用户本次指定其他目标时优先遵循。不开源或缺少算力不单独构成不推荐阅读的理由。
-3. **深度解读**：按类型选择综述或原始研究路线，在解读正文开头原样保留初筛的阅读建议，由第三阶段 agent 写作并交付初稿。
-4. **独立审阅**：调度者派遣不同的只读 agent 对照原论文核查解读内容，不评价投稿资格。审阅完成后，调度者将意见交回原第三阶段 agent，由其核对并修订，再执行公式后处理。
-
-阅读建议并非自动中止条件：即使建议暂缓或信息不足，只要类型明确且材料足以支持解读，仍继续处理。类型无法判断时不强行选择路线；无法派遣 agent、关键材料不可用或审阅、后处理失败时会报告阻碍，而不将未完成步骤称为成功。
-
-## 输出
-
-相对于发起任务时的工作目录生成：
-
-```text
-./paper/markdown/{论文名}/
-├── 解读.md
-└── append/             # PDF 处理输出、图片、提取文本及其他需保留的副产物
+```bash
+python3 ~/.agents/skills/paper-interpreter/scripts/extract_pdf.py /path/to/paper.pdf --out-dir ./.append
 ```
 
-所有阶段使用同一相对路径基准；用户提供的原始 PDF 保留在原位置，通过 URL 下载的 PDF 放入 `append/`。论文目录无法确定时先询问，不猜测其他保存位置。具体的路径与产物规则由 `SKILL.md` 统一规定，解读参考文档只规定阅读和写作要求。
+## 依赖与目录结构
 
-解读包含对应论文类型的 YAML 元数据和正文结构。Review 路线侧重领域范围、分类体系、技术路线与开放问题；Research 路线侧重研究问题、方法、实验与批判性评估。关键结论应能追溯至原文，未知或未核实的内容会明确标注。
-
-## 运行条件
-
-- 运行环境须支持调度者分别派遣四个阶段 agent，并在审阅后继续联系原第三阶段 agent；阶段及审阅后的修订之间不能并行。
-- 阶段一需要可用的 PDF 处理技能；解读前需要 `markdown-writing` 的 Obsidian 模式。需要自绘图时还须使用 `nature-figure`；默认优先使用文字或合适的原论文图表。
-- 公式后处理依赖学习库根目录的 `scripts/math.py`；该脚本不在本仓库中。脚本缺失或运行失败时会停止相应步骤并报告。
-- 本技能包含默认 pLLM 阅读视角和上述学习库路径约定；按实际需求修改使用目标或配置。
-
-## 仓库结构
+- 本地 PDF 提取按 `pymupdf` → `pypdf` → `pdftotext` 顺序自动回退（满足任一即可）。
 
 ```text
 paper-interpreter/
-├── README.md
 ├── SKILL.md
-├── references/
-│   ├── paper-triage.md
-│   ├── research-interpreter.md
-│   ├── review-interpreter.md
-│   └── interpretation-review.md
-└── LICENSE
+├── README.md
+├── LICENSE
+├── scripts/
+│   └── extract_pdf.py
+└── references/
+    ├── paper-triage.md
+    └── note-review.md
 ```
-
-各阶段的具体规则以 `SKILL.md` 和对应参考文档为准。
 
 ## 许可证
 
