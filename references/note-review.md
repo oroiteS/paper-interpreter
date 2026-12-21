@@ -4,10 +4,10 @@
 
 ## 适配的用户笔记结构
 
-核对时尊重用户所用模板的栏目重心，不强求填满所有空槽：
+核对时尊重用户所用模板的栏目重心。原样保留的提示语、示例和占位符视为尚未填写，不作为用户观点或遗漏。整篇仍为空白模板时，说明暂无手写内容可核对后停止。
 
-- **Research 笔记**（`templates/research_note.md`）：`定位`、`动机/结论`、`方法`、`实验`、`批判性评估`（假设、实验可疑点、适用边界）、`未来场景`。
-- **Review 笔记**（`templates/review_note.md`）：`Scope`、`Problem & Preliminaries`、`Taxonomy`、`Framework & Key Methods`、`Baseline & Benchmark`、`Trends`、`Gap`、`值得精读的论文`。
+- **Research 笔记**（[模板](research_note.md)）：`定位`、`动机/结论`、`方法`、`实验`、`批判性评估`（假设、实验可疑点、适用边界）、`未来场景`。
+- **Review 笔记**（[模板](review_note.md)）：`Scope`、`Problem & Preliminaries`、`Taxonomy`、`Framework & Key Methods`、`Baseline & Benchmark`、`Trends`、`Gap`、`值得精读的论文`。
 
 如果用户只完成了其中一两个章节，就**只核对已写章节及其直接前置依赖**，不要催促或提前剧透未写章节。
 
