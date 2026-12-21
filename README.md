@@ -13,7 +13,7 @@
    - 运行 `scripts/extract_pdf.py` 将 PDF 提取为 `./.append/{Paper Title}.txt`（URL 下载的原 PDF 存为 `./.append/{Paper Title}.pdf`）。
    - 默认从 Personalized LLM（pLLM）研究视角快速评估相关性、核心主线、证据局限与论文类型（`Research` / `Review`），给出 `精读 / 选读 / 暂缓 / 信息不足` 与 1~3 个先看位置，随后**硬停止**，不自动展开长文。
 2. **模式二：全文陪读与精准答疑（精读入口）**
-   - 明确开始全文精读后，自动按 Research 或 Review 模板创建空白 `note.md` 和同级 `img/`，返回实际路径。只填已知的基本信息和开始日期，保留全部手写区。已有同题笔记时直接复用。
+   - 明确开始全文精读后，自动按 Research 或 Review 模板创建 `note.md` 和同级 `img/`。脚本只读本地 Zotero，获取发表日期、来源和链接。模型核实原文中的主题标签，以及 Research 的简称、代码仓库和评测集。正文留给用户手写。已有同题笔记默认复用，可指定补填空字段。
    - 确认全文已载入后静默待命（不主动输出长篇摘要），用户边啃原文边填笔记，遇到长难句、前置知识盲区、公式跳步或前后文呼应问题随时发问，AI 基于全文上下文跨页精准溯源解答。
    - 纯文本丢失视觉信息的复杂图表/表格，仅按需针对单张图截图或局部查看。
 3. **模式三：对照手写 `note.md` 查漏与辩论**
@@ -42,7 +42,7 @@ python3 ~/.agents/skills/paper-interpreter/scripts/extract_pdf.py /path/to/paper
 ## 依赖与目录结构
 
 - 本地 PDF 提取按 `pymupdf` → `pypdf` → `pdftotext` 顺序自动回退（满足任一即可）。
-- 建档脚本只使用 Python 标准库。默认在库根目录执行，也可用 `--vault` 指定库根目录。Research 沿用已有的 `paper/research/reading/` 和 `done/`。Review 需要已有 `paper/review/done/`，首次建档时可自动创建同级 `reading/`。
+- 建档脚本只使用 Python 标准库。读取书目需要 Zotero 桌面端开启本地 API。默认在库根目录执行，也可用 `--vault` 指定库根目录。Research 沿用已有的 `paper/research/reading/` 和 `done/`。Review 需要已有 `paper/review/done/`，首次建档时可自动创建同级 `reading/`。
 
 ```text
 paper-interpreter/
@@ -51,6 +51,7 @@ paper-interpreter/
 ├── LICENSE
 ├── scripts/
 │   ├── create_note.py
+│   ├── note_metadata.py
 │   └── extract_pdf.py
 └── references/
     ├── paper-triage.md
