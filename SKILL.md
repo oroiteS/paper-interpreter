@@ -44,7 +44,7 @@ python3 "<skill_dir>/scripts/extract_pdf.py" "<pdf_path_or_url>" --out-dir ./.ap
 3. 读取 `./.append/{Paper Title}.txt`：
    - 常规论文（约 <= 40,000 字符）：直接完整读入上下文，既能保证初筛准确，又为后续同一会话陪读打好上下文缓存；
    - 超长综述或长文（> 40,000 字符）：优先读文件头部（图表索引）、前 3~4 页（Abstract / Intro）、章节标题与结论页，按需定位关键页。
-4. 按 `references/paper-triage.md` 在对话中直接输出**简洁中文初筛报告**（含阅读建议、论文类型 `Research / Review / 无法判断`、核心主线与 1~3 个阅读重点）。
+4. 按 `references/paper-triage.md` 在对话中直接输出**简洁中文初筛报告**（含阅读建议、论文类型 `Benchmark / Method / Review / 无法判断`、核心主线与 1~3 个阅读重点）。
 5. **硬停止**：输出初筛报告，询问用户是否进入「模式二：全文陪读」后停止。即使初筛结论为“建议精读”，也不创建笔记或论文目录，不自动展开逐节解读。
 
 ---
@@ -65,7 +65,7 @@ python3 "<skill_dir>/scripts/extract_pdf.py" "<pdf_path_or_url>" --out-dir ./.ap
 
 **空白仅指正文。** 建档前主动查 Zotero、读原文、填写模板中的元数据。禁止只传标题建档或让用户复制字段。正文逐字保留模板中的标题、提示块和占位符，初筛结果、摘要、方法和评价均不写入。后续答疑不自动回写。
 
-以用户指定的 Obsidian 库或当前工作目录所在的库为根目录，勿在技能目录或 `.append/` 下建档。按用户指定类型或初筛分类选 [Research 模板](references/research_note.md) 或 [Review 模板](references/review_note.md)。直接精读时依据全文判断。只在无法确定论文、类型或库位置时询问。
+以用户指定的 Obsidian 库或当前工作目录所在的库为根目录，勿在技能目录或 `.append/` 下建档。按用户指定类型或初筛分类选模板：`Benchmark` 与 `Method` 统一选用 [Research 模板](references/research_note.md)（`--type Research`），`Review` 选用 [Review 模板](references/review_note.md)（`--type Review`）。直接精读时依据全文判断。只在无法确定论文、类型或库位置时询问。
 
 #### 逐项核对
 
